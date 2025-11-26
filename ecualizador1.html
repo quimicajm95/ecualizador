@@ -1,362 +1,506 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8"/>
-<title>AI Live Mix Assistant</title>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<style>
-  :root{--bg:#111;--panel:#1e1e1e;--safe:#2ecc71;--warn:#f1c40f;--risk:#e74c3c;--hl:#3498db}
-  body{margin:0;font-family:system-ui,Segoe UI,Roboto;background:var(--bg);color:#eee;display:flex;flex-direction:column;align-items:center;padding:1rem}
-  h1{margin:.3em 0 .6em;font-size:1.6em}
-  button{padding:.6em 1.2em;border:none;border-radius:6px;font-size:1em;cursor:pointer;background:var(--hl);color:#fff}
-  button:disabled{background:#555;cursor:not-allowed}
-  #status{margin:.8em 0;height:1.2em;color:#aaa}
-  #stems{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;width:100%;max-width:1200px;margin-top:1rem}
-  .card{background:var(--panel);border-radius:8px;padding:.8em 1em;display:flex;flex-direction:column;gap:.5em}
-  .card h3{margin:0 .1em .4em;font-size:1.1em;border-bottom:1px solid #444;padding-bottom:.3em}
-  .bar{height:6px;background:#333;border-radius:3px;overflow:hidden;margin:.2em 0}
-  .fill{height:100%;background:var(--safe);transition:width .2s}
-  .eq-row{display:flex;justify-content:space-between;font-size:.75em;margin:.15em 0}
-  .eq-val{width:2.2em;text-align:right}
-  .sug{color:var(--hl);font-size:.8em;margin-top:.3em}
-  #master{margin-top:1.2em;width:100%;max-width:600px;background:var(--panel);padding:1em;border-radius:8px}
-  #masterLed{width:50px;height:50px;border-radius:50%;background:#444;margin:.5em auto;transition:background .3s}
-  #masterLed.risk{background:var(--risk)}#masterLed.warn{background:var(--warn)}#masterLed.safe{background:var(--safe)}
-  #export{margin-top:1em}
-</style>
+  <meta charset="UTF-8" />
+  <title>AI Live Mix Assistant - RX12</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <style>
+    :root {
+      --bg: #111;
+      --panel: #1e1e1e;
+      --safe: #2ecc71;
+      --warn: #f1c40f;
+      --risk: #e74c3c;
+      --hl: #3498db;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, Segoe UI, Roboto;
+      background: var(--bg);
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem;
+    }
+    h1 { margin: .3em 0 .6em; font-size: 1.6em; }
+    button {
+      padding: .6em 1.2em;
+      border: none;
+      border-radius: 6px;
+      font-size: 1em;
+      cursor: pointer;
+      background: var(--hl);
+      color: #fff;
+      margin: .5em;
+    }
+    button:disabled { background: #555; cursor: not-allowed; }
+    #status { margin: .8em 0; height: 1.2em; color: #aaa; }
+    #progress {
+      width: 100%;
+      max-width: 400px;
+      height: 20px;
+      background: #333;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 1em 0;
+      display: none;
+    }
+    #progressBar {
+      height: 100%;
+      width: 0%;
+      background: var(--hl);
+      transition: width 0.3s;
+    }
+    #stems {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      width: 100%;
+      max-width: 1200px;
+      margin-top: 1rem;
+    }
+    .card {
+      background: var(--panel);
+      border-radius: 8px;
+      padding: .8em 1em;
+      display: flex;
+      flex-direction: column;
+      gap: .5em;
+    }
+    .card h3 {
+      margin: 0 .1em .4em;
+      font-size: 1.1em;
+      border-bottom: 1px solid #444;
+      padding-bottom: .3em;
+    }
+    .bar {
+      height: 6px;
+      background: #333;
+      border-radius: 3px;
+      overflow: hidden;
+      margin: .2em 0;
+    }
+    .fill {
+      height: 100%;
+      background: var(--safe);
+      transition: width .2s;
+    }
+    .eq-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: .75em;
+      margin: .15em 0;
+    }
+    .eq-val {
+      width: 2.2em;
+      text-align: right;
+    }
+    .sug {
+      color: var(--hl);
+      font-size: .8em;
+      margin-top: .3em;
+    }
+    #master {
+      margin-top: 1.2em;
+      width: 100%;
+      max-width: 600px;
+      background: var(--panel);
+      padding: 1em;
+      border-radius: 8px;
+    }
+    #masterLed {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: #444;
+      margin: .5em auto;
+      transition: background .3s;
+    }
+    #masterLed.risk { background: var(--risk); }
+    #masterLed.warn { background: var(--warn); }
+    #masterLed.safe { background: var(--safe); }
+    #export {
+      margin-top: 1em;
+    }
+  </style>
 </head>
 <body>
 
-<h1>🎛️ AI Live Mix Assistant</h1>
+  <h1>🎛️ AI Live Mix Assistant - RX12</h1>
 
-<button id="startBtn">Iniciar escucha y análisis</button>
-<div id="status">Esperando micrófono…</div>
+  <button id="startBtn">Iniciar escucha y análisis</button>
+  <button id="stopBtn" disabled>Detener grabación</button>
 
-<div id="stems"></div>
+  <div id="status">Esperando micrófono…</div>
 
-<div id="master">
-  <h3>Mezcla global</h3>
-  <div id="masterLed"></div>
-  <div id="masterDb">-- dB</div>
-  <div id="masterMsg">Presiona el botón para comenzar</div>
-</div>
+  <div id="progress">
+    <div id="progressBar"></div>
+  </div>
 
-<button id="export" style="display:none">Descargar reporte de ajustes</button>
+  <div id="stems"></div>
 
-<!-- WebAssembly: Demucs 4-stems (weights ~9 MB) -->
-<script src="https://cdn.jsdelivr.net/npm/@vagalumes/demucs-wasm@0.2.0/dist/demucs.js"></script>
+  <div id="master">
+    <h3>Mezcla global</h3>
+    <div id="masterLed"></div>
+    <div id="masterDb">-- dB</div>
+    <div id="masterMsg">Presiona el botón para comenzar</div>
+  </div>
 
-<script type="module">
-/*****************************************************************
- *  CONFIG
- *****************************************************************/
-const STEM_LABELS = ["vocals","drums","bass","other"];
-const SAFE_DBSPL  = 85;
-const RISK_DBSPL  = 100;
-const FRAME_MS    = 192; // 2048 samples @ 48 kHz ≈ 42 ms, pero usamos 4 hop
-const DISPLAY_MS  = 250; // refresco UI
-const DB_OFFSET   = 105; // calibración burda (ajustar vs sonómetro)
+  <button id="export" style="display:none">Descargar ajustes RX12</button>
 
-/*****************************************************************
- *  ELEMENTOS UI
- *****************************************************************/
-const startBtn   = document.getElementById('startBtn');
-const statusDiv  = document.getElementById('status');
-const stemsDiv   = document.getElementById('stems');
-const masterLed  = document.getElementById('masterLed');
-const masterDb   = document.getElementById('masterDb');
-const masterMsg  = document.getElementById('masterMsg');
-const exportBtn  = document.getElementById('export');
+  <!-- Demucs WASM -->
+  <script src="https://cdn.jsdelivr.net/npm/@vagalumes/demucs-wasm@0.2.0/dist/demucs.js"></script>
 
-/*****************************************************************
- *  AUDIO & WASM
- *****************************************************************/
-let audioCtx, micStream, analyserIn, analyserMix;
-let demucs;
-let running = false;
-let globalMixedBuffer, globalSampleRate;
+  <script type="module">
+    /*****************************************************************
+     *  CONFIG
+     *****************************************************************/
+    const STEM_LABELS = ["vocals", "drums", "bass", "other"];
+    const RX12_FREQ = [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+    const SAFE_DBSPL = 85;
+    const RISK_DBSPL = 100;
+    const DB_OFFSET = 105;
+    const MAX_TIME_MS = 60000; // 1 minuto
 
-// Buffers para stems (Float32Array)
-const stemBuffers = {};
+    /*****************************************************************
+     *  ELEMENTOS UI
+     *****************************************************************/
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const statusDiv = document.getElementById('status');
+    const progressDiv = document.getElementById('progress');
+    const progressBar = document.getElementById('progressBar');
+    const stemsDiv = document.getElementById('stems');
+    const masterLed = document.getElementById('masterLed');
+    const masterDb = document.getElementById('masterDb');
+    const masterMsg = document.getElementById('masterMsg');
+    const exportBtn = document.getElementById('export');
 
-// estadísticas
-const stats = {}; // {vocals:{rms:[],peaks:[],eq:[],suggestions:[]}, ...}
+    /*****************************************************************
+     *  AUDIO & WASM
+     *****************************************************************/
+    let audioCtx, micStream, analyserIn;
+    let demucs;
+    let running = false;
+    let startTime = 0;
+    let intervalId = null;
+    const stemBuffers = {};
+    const stats = {};
 
-initDemucs();
+    /*****************************************************************
+     *  INICIALIZAR DEMUCS
+     *****************************************************************/
+    async function initDemucs() {
+      statusDiv.textContent = "Cargando modelo Demucs…";
+      demucs = await Demucs.load("4stems");
+      statusDiv.textContent = "Modelo listo. Pulsa Iniciar.";
+    }
 
-async function initDemucs(){
-  statusDiv.textContent = "Cargando modelo Demucs…";
-  demucs = await Demucs.load("4stems");
-  statusDiv.textContent = "Modelo listo. Pulsa Iniciar.";
-}
+    /*****************************************************************
+     *  INICIAR GRABACIÓN
+     *****************************************************************/
+    async function start() {
+      statusDiv.textContent = "Abriendo micrófono…";
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { latency: 0.01, echoCancellation: false, autoGainControl: false, noiseSuppression: false }
+      });
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+      micStream = audioCtx.createMediaStreamSource(stream);
+      analyserIn = audioCtx.createScriptProcessor(2048, 1, 1);
+      analyserIn.onaudioprocess = onAudioInput;
+      micStream.connect(analyserIn);
 
-async function start(){
-  statusDiv.textContent = "Abriendo micrófono…";
-  const stream = await navigator.mediaDevices.getUserMedia({audio:{latency:0.01,echoCancellation:false,autoGainControl:false,noiseSuppression:false}});
-  audioCtx = new (window.AudioContext||webkitAudioContext)({sampleRate:48000});
-  globalSampleRate = audioCtx.sampleRate;
-  micStream = audioCtx.createMediaStreamSource(stream);
+      running = true;
+      startTime = Date.now();
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      exportBtn.style.display = "none";
+      progressDiv.style.display = "block";
+      statusDiv.textContent = "Grabando y analizando…";
+      loopProgress();
+      loopDisplay();
+    }
 
-  // Nodo de entrada para captura cruda
-  analyserIn = audioCtx.createScriptProcessor(2048,1,1);
-  analyserIn.onaudioprocess = onAudioInput;
+    /*****************************************************************
+     *  DETENER GRABACIÓN
+     *****************************************************************/
+    function stop() {
+      running = false;
+      if (micStream) micStream.disconnect();
+      if (audioCtx) audioCtx.close();
+      if (intervalId) clearInterval(intervalId);
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      progressDiv.style.display = "none";
+      statusDiv.textContent = "Análisis finalizado.";
+      exportBtn.style.display = "inline-block";
+    }
 
-  // Nodo mezcla final (post-WASM) para SPL global
-  analyserMix = audioCtx.createAnalyser();
-  analyserMix.fftSize = 2048;
+    startBtn.onclick = start;
+    stopBtn.onclick = stop;
 
-  // Conectar
-  micStream.connect(analyserIn);
-  running = true;
-  startBtn.disabled = true;
-  startBtn.textContent = "Escuchando…";
-  statusDiv.textContent = "Separando fuentes…";
-  loopDisplay();
-}
-
-function stop(){
-  running = false;
-  if(micStream) micStream.disconnect();
-  if(audioCtx) audioCtx.close();
-  startBtn.disabled = false;
-  startBtn.textContent = "Iniciar escucha y análisis";
-  statusDiv.textContent = "Detenido.";
-}
-
-startBtn.onclick = () => running ? stop() : start();
-
-/*****************************************************************
- *  PROCESADO ENTRADA
- *****************************************************************/
-let inputBuffer = new Float32Array(0);
-const HOP = 2048;
-function onAudioInput(e){
-  const input = e.inputBuffer.getChannelData(0);
-  // acumular hasta 4 hops (≈ 372 ms) para Demucs
-  const tmp = new Float32Array(inputBuffer.length + input.length);
-  tmp.set(inputBuffer);
-  tmp.set(input, inputBuffer.length);
-  inputBuffer = tmp;
-  if(inputBuffer.length >= 4*HOP){
-    const chunk = inputBuffer.slice(0,4*HOP);
-    inputBuffer = inputBuffer.slice(4*HOP);
-    // separar
-    demucs.separate(chunk, globalSampleRate).then(separated => {
-      // separated = {vocals:Float32Array, drums:..., bass:..., other:...}
-      for(const name of STEM_LABELS){
-        stemBuffers[name] = separated[name];
-        analyseStem(name, separated[name]);
+    /*****************************************************************
+     *  PROGRESO VISUAL
+     *****************************************************************/
+    function loopProgress() {
+      if (!running) return;
+      const elapsed = Date.now() - startTime;
+      const percent = Math.min(100, (elapsed / MAX_TIME_MS) * 100);
+      progressBar.style.width = percent + "%";
+      if (elapsed >= MAX_TIME_MS) {
+        stop();
+      } else {
+        setTimeout(loopProgress, 200);
       }
-      // mezcla de stems para SPL global
-      const mix = mixStems(separated);
-      analyseMix(mix);
-    });
-  }
-}
-
-function mixStems(stems){
-  const L = stems.vocals.length;
-  const out = new Float32Array(L);
-  for(const s of STEM_LABELS){
-    const buf = stems[s];
-    for(let i=0;i<L;i++) out[i] += buf[i]*0.25; // mezcla simple
-  }
-  return out;
-}
-
-/*****************************************************************
- *  ANÁLISIS POR STEM
- *****************************************************************/
-function analyseStem(name, buffer){
-  // RMS & peak
-  let sum=0, peak=0;
-  for(const s of buffer){
-    sum += s*s;
-    const a = Math.abs(s);
-    if(a>peak) peak=a;
-  }
-  const rms = Math.sqrt(sum/buffer.length);
-  const dbPeak = 20*Math.log10(peak||1e-5) + DB_OFFSET;
-  const dbRms  = 20*Math.log10(rms||1e-5) + DB_OFFSET;
-
-  // EQ (10 bandas)
-  const eq = octaveEQ(buffer, globalSampleRate);
-
-  // guardar
-  if(!stats[name]) stats[name]={dbPeak:0,dbRms:0,eq:[],suggestions:[]};
-  stats[name].dbPeak = dbPeak;
-  stats[name].dbRms  = dbRms;
-  stats[name].eq     = eq;
-
-  // agente de sugerencias
-  const sug = [];
-  if(dbRms > RISK_DBSPL) sug.push("Bajar volumen -6 dB");
-  else if(dbRms > SAFE_DBSPL) sug.push("Bajar volumen -3 dB");
-  if(eq[5] > eq[2]+6) sug.push("Corte 1 kHz -2 dB para desenmascarar bajo");
-  if(crestFactor(buffer) < 6) sug.push("Añadir compresión 3:1 para más dinámica");
-  stats[name].suggestions = sug;
-}
-
-function octaveEQ(buffer, sr){
-  // FFT burda, 10 bandas log-spaced
-  const n = buffer.length;
-  const fft = new FFT(n);
-  const freq = fft.createComplexArray();
-  fft.realTransform(freq, buffer);
-  fft.completeSpectrum(freq);
-  const bands = [31.5,63,125,250,500,1000,2000,4000,8000,16000];
-  const out = new Array(10).fill(0);
-  const binHz = sr/n;
-  for(let b=0;b<10;b++){
-    const fCenter = bands[b];
-    const fLow  = fCenter/Math.sqrt(2);
-    const fHigh = fCenter*Math.sqrt(2);
-    const iLow  = Math.floor(fLow/binHz);
-    const iHigh = Math.floor(fHigh/binHz);
-    let sum=0, cnt=0;
-    for(let i=iLow;i<=iHigh;i+=2){
-      const re = freq[i], im = freq[i+1];
-      sum += Math.hypot(re,im);
-      cnt++;
     }
-    out[b] = cnt ? 20*Math.log10((sum/cnt)/n) + DB_OFFSET : -80;
-  }
-  return out;
-}
 
-function crestFactor(buffer){
-  let sum=0, peak=0;
-  for(const s of buffer){
-    sum += s*s;
-    const a = Math.abs(s);
-    if(a>peak) peak=a;
-  }
-  const rms = Math.sqrt(sum/buffer.length);
-  return 20*Math.log10(peak/(rms||1e-5));
-}
+    /*****************************************************************
+     *  PROCESADO DE AUDIO
+     *****************************************************************/
+    let inputBuffer = new Float32Array(0);
+    const HOP = 2048;
 
-/*****************************************************************
- *  ANÁLISIS MEZCLA GLOBAL
- *****************************************************************/
-function analyseMix(buffer){
-  let sum=0, peak=0;
-  for(const s of buffer){
-    sum += s*s;
-    const a = Math.abs(s);
-    if(a>peak) peak=a;
-  }
-  const rms = Math.sqrt(sum/buffer.length);
-  const dbSPL = 20*Math.log10(rms||1e-5) + DB_OFFSET;
-  masterDb.textContent = dbSPL.toFixed(1)+" dB(A)";
-  if(dbSPL < SAFE_DBSPL){
-    masterLed.className = "safe";
-    masterMsg.textContent = "Nivel global seguro";
-  }else if(dbSPL < RISK_DBSPL){
-    masterLed.className = "warn";
-    masterMsg.textContent = "Precaución: protección auditiva recomendada";
-  }else{
-    masterLed.className = "risk";
-    masterMsg.textContent = "¡Riesgo! Reducir volumen general o ajustar stems";
-  }
-}
-
-/*****************************************************************
- *  REFRESCO UI
- *****************************************************************/
-function loopDisplay(){
-  if(!running) return;
-  // pintar tarjetas
-  stemsDiv.innerHTML = "";
-  for(const name of STEM_LABELS){
-    const st = stats[name] || {dbPeak:0,dbRms:0,eq:[],suggestions:[]};
-    const card = document.createElement("div");
-    card.className = "card";
-    const hue = {vocals:0,drums:60,bass:240,other:120}[name];
-    card.style.borderLeft = `4px solid hsl(${hue},70%,50%)`;
-    card.innerHTML = `
-      <h3>${name.toUpperCase()}</h3>
-      <div>RMS: <strong>${st.dbRms.toFixed(1)} dB</strong></div>
-      <div class="bar"><div class="fill" style="width:${Math.min(100,Math.max(0,st.dbRms+30))}%"></div></div>
-      <div>EQ (dB)</div>
-      ${st.eq.map((v,i)=>`<div class="eq-row"><span>${[31,63,125,250,500,1e3,2e3,4e3,8e3,16e3][i]} Hz</span><span class="eq-val">${v.toFixed(0)}</span></div>`).join("")}
-      <div class="sug"><strong>Sugerencias:</strong><br/>${st.suggestions.length?st.suggestions.join("<br/>"):"‐"}</div>
-    `;
-    stemsDiv.appendChild(card);
-  }
-  setTimeout(loopDisplay, DISPLAY_MS);
-}
-
-/*****************************************************************
- *  EXPORTE
- *****************************************************************/
-exportBtn.onclick = () => {
-  let txt = "AI Live Mix Assistant – Reporte de ajustes\n";
-  txt += `Fecha: ${new Date().toLocaleString("es-ES")}\n\n`;
-  for(const name of STEM_LABELS){
-    const st = stats[name];
-    txt += `${name.toUpperCase()}  RMS:${st.dbRms.toFixed(1)} dB  Peak:${st.dbPeak.toFixed(1)} dB\n`;
-    txt += `  Ajustes: ${st.suggestions.join(" | ")||"Ninguno"}\n\n`;
-  }
-  const blob = new Blob([txt],{type:"text/plain"});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "ajustes_live.txt";
-  a.click();
-  URL.revokeObjectURL(url);
-};
-
-/*****************************************************************
- *  FFT ligera (no dependencias)
- *****************************************************************/
-class FFT{
-  constructor(size){
-    this.size = size;
-    this._csize = size << 1;
-    if(!FFT.isPowerOfTwo(size)) throw new Error("size no potencia de 2");
-    const table = new Array(size * 2);
-    for(let i = 0; i < table.length; i += 2) {
-      const angle = Math.PI * i / size;
-      table[i] = Math.cos(angle);
-      table[i + 1] = -Math.sin(angle);
+    function onAudioInput(e) {
+      if (!running) return;
+      const input = e.inputBuffer.getChannelData(0);
+      const tmp = new Float32Array(inputBuffer.length + input.length);
+      tmp.set(inputBuffer);
+      tmp.set(input, inputBuffer.length);
+      inputBuffer = tmp;
+      if (inputBuffer.length >= 4 * HOP) {
+        const chunk = inputBuffer.slice(0, 4 * HOP);
+        inputBuffer = inputBuffer.slice(4 * HOP);
+        demucs.separate(chunk, audioCtx.sampleRate).then(separated => {
+          for (const name of STEM_LABELS) {
+            stemBuffers[name] = separated[name];
+            analyseStem(name, separated[name]);
+          }
+          const mix = mixStems(separated);
+          analyseMix(mix);
+        });
+      }
     }
-    this.table = table;
-  }
-  static isPowerOfTwo(v){return v && !(v & (v-1));}
-  createComplexArray(){return new Float32Array(this._csize);}
-  realTransform(out, src){
-    const size = this.size, table = this.table;
-    for(let i = 0; i < size; i++){out[i*2]=src[i];out[i*2+1]=0;}
-    let reverse = 0;
-    for(let i = 0; i < size; i++){
-      if(i > reverse){const t = out[i*2];out[i*2]=out[reverse*2];out[reverse*2]=t;}
-      let mask = size, bit = 1;
-      while(mask & reverse){reverse &= ~mask; mask >>= 1; bit <<= 1;}
-      reverse |= bit;
+
+    function mixStems(stems) {
+      const L = stems.vocals.length;
+      const out = new Float32Array(L);
+      for (const s of STEM_LABELS) {
+        const buf = stems[s];
+        for (let i = 0; i < L; i++) out[i] += buf[i] * 0.25;
+      }
+      return out;
     }
-    for(let len = 2; len <= size; len <<= 1){
-      const halfLen = len >> 1, step = (this.size / len) * 2;
-      for(let i = 0; i < size; i += len){
-        for(let j = 0, t = 0; j < halfLen; j++, t += step){
-          const evenR = out[i + j << 1], evenI = out[(i + j << 1) + 1];
-          const oddR = out[(i + j + halfLen) << 1], oddI = out[((i + j + halfLen) << 1) + 1];
-          const cos = table[t], sin = -table[t + 1];
-          const oddRrot = oddR * cos - oddI * sin;
-          const oddIrot = oddR * sin + oddI * cos;
-          out[(i + j) << 1] = evenR + oddRrot;
-          out[((i + j) << 1) + 1] = evenI + oddIrot;
-          out[(i + j + halfLen) << 1] = evenR - oddRrot;
-          out[((i + j + halfLen) << 1) + 1] = evenI - oddIrot;
+
+    /*****************************************************************
+     *  ANÁLISIS POR STEM
+     *****************************************************************/
+    function analyseStem(name, buffer) {
+      let sum = 0, peak = 0;
+      for (const s of buffer) {
+        sum += s * s;
+        const a = Math.abs(s);
+        if (a > peak) peak = a;
+      }
+      const rms = Math.sqrt(sum / buffer.length);
+      const dbPeak = 20 * Math.log10(peak || 1e-5) + DB_OFFSET;
+      const dbRms = 20 * Math.log10(rms || 1e-5) + DB_OFFSET;
+
+      const eq = octaveEQ(buffer, audioCtx.sampleRate);
+      const rx12 = eq.map(v => Math.max(-12, Math.min(12, v)));
+
+      if (!stats[name]) stats[name] = { dbPeak, dbRms, eq, rx12, suggestions: [] };
+      else {
+        stats[name].dbPeak = dbPeak;
+        stats[name].dbRms = dbRms;
+        stats[name].eq = eq;
+        stats[name].rx12 = rx12;
+      }
+      stats[name].suggestions = suggestRX12(name, rx12, dbRms);
+    }
+
+    /*****************************************************************
+     *  EQ OCTAVAS
+     *****************************************************************/
+    function octaveEQ(buffer, sr) {
+      const n = buffer.length;
+      const fft = new FFT(n);
+      const freq = fft.createComplexArray();
+      fft.realTransform(freq, buffer);
+      fft.completeSpectrum(freq);
+      const bands = [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+      const out = new Array(10).fill(0);
+      const binHz = sr / n;
+      for (let b = 0; b < 10; b++) {
+        const fC = bands[b];
+        const fL = fC / Math.sqrt(2);
+        const fH = fC * Math.sqrt(2);
+        const iL = Math.floor(fL / binHz);
+        const iH = Math.floor(fH / binHz);
+        let sum = 0, cnt = 0;
+        for (let i = iL; i <= iH; i += 2) {
+          const re = freq[i], im = freq[i + 1];
+          sum += Math.hypot(re, im);
+          cnt++;
+        }
+        out[b] = cnt ? 20 * Math.log10((sum / cnt) / n) + DB_OFFSET : -80;
+      }
+      return out;
+    }
+
+    /*****************************************************************
+     *  SUGERENCIAS RX12
+     *****************************************************************/
+    function suggestRX12(name, rx12, dbRms) {
+      const sug = [];
+      if (dbRms > RISK_DBSPL) sug.unshift("VOLUMEN -6 dB en consola");
+      else if (dbRms > SAFE_DBSPL) sug.unshift("VOLUMEN -3 dB en consola");
+
+      switch (name) {
+        case "vocals":
+          if (rx12[5] > 2) sug.push("1 kHz → -2 dB (desenmascarar)");
+          if ((rx12[2] + rx12[3]) / 2 > 3) sug.push("125 Hz → -2 dB | 250 Hz → -2 dB (limpiar)");
+          if (rx12[9] < -4) sug.push("16 kHz → +2 dB (brillo)");
+          break;
+        case "drums":
+          if (rx12[0] > 4) sug.push("31.5 Hz → -3 dB (control bombo)");
+          if (rx12[4] > 3) sug.push("500 Hz → -2 dB (caja boxy)");
+          if (rx12[7] < -2) sug.push("4 kHz → +2 dB (golpe baqueta)");
+          break;
+        case "bass":
+          if (rx12[1] > 4) sug.push("63 Hz → -2 dB (evitar molesto)");
+          if (rx12[5] > 3) sug.push("1 kHz → -2 dB (finger noise)");
+          break;
+        case "other":
+          if ((rx12[2] + rx12[3]) / 2 > 3) sug.push("125-250 Hz → -2 dB (reducir barro)");
+          if (rx12[6] < -3) sug.push("2 kHz → +2 dB (presencia)");
+          break;
+      }
+      return sug;
+    }
+
+    /*****************************************************************
+     *  ANÁLISIS MEZCLA GLOBAL
+     *****************************************************************/
+    function analyseMix(buffer) {
+      let sum = 0, peak = 0;
+      for (const s of buffer) {
+        sum += s * s;
+        const a = Math.abs(s);
+        if (a > peak) peak = a;
+      }
+      const rms = Math.sqrt(sum / buffer.length);
+      const dbSPL = 20 * Math.log10(rms || 1e-5) + DB_OFFSET;
+      masterDb.textContent = dbSPL.toFixed(1) + " dB(A)";
+      masterLed.className = dbSPL < SAFE_DBSPL ? "safe" : dbSPL < RISK_DBSPL ? "warn" : "risk";
+      masterMsg.textContent = dbSPL < SAFE_DBSPL ? "Nivel global seguro" :
+        dbSPL < RISK_DBSPL ? "Precaución: protección auditiva recomendada" :
+          "¡Riesgo! Reducir volumen general o ajustar stems";
+    }
+
+    /*****************************************************************
+     *  REFRESCO UI
+     *****************************************************************/
+    function loopDisplay() {
+      if (!running) return;
+      stemsDiv.innerHTML = "";
+      for (const name of STEM_LABELS) {
+        const st = stats[name] || { dbPeak: 0, dbRms: 0, rx12: [], suggestions: [] };
+        const card = document.createElement("div");
+        card.className = "card";
+        const hue = { vocals: 0, drums: 60, bass: 240, other: 120 }[name];
+        card.style.borderLeft = `4px solid hsl(${hue},70%,50%)`;
+        card.innerHTML = `
+          <h3>${name.toUpperCase()}</h3>
+          <div>RMS: <strong>${st.dbRms.toFixed(1)} dB</strong></div>
+          <div class="bar"><div class="fill" style="width:${Math.min(100, Math.max(0, st.dbRms + 30))}%"></div></div>
+          <div>RX12 EQ (±dB)</div>
+          ${st.rx12.map((v, i) => `<div class="eq-row"><span>${RX12_FREQ[i]} Hz</span><span class="eq-val">${v.toFixed(0)}</span></div>`).join("")}
+          <div class="sug"><strong>Acciones RX12:</strong><br/>${st.suggestions.length ? st.suggestions.join("<br/>") : "‐"}</div>
+        `;
+        stemsDiv.appendChild(card);
+      }
+      setTimeout(loopDisplay, 250);
+    }
+
+    /*****************************************************************
+     *  EXPORTAR AJUSTES
+     *****************************************************************/
+    exportBtn.onclick = () => {
+      let txt = "AI Live Mix Assistant – Ajustes RX12\n";
+      txt += `Fecha: ${new Date().toLocaleString("es-ES")}\n\n`;
+      for (const name of STEM_LABELS) {
+        const st = stats[name];
+        txt += `${name.toUpperCase()}  RMS: ${st.dbRms.toFixed(1)} dB  Peak: ${st.dbPeak.toFixed(1)} dB\n`;
+        txt += `  RX12: `;
+        RX12_FREQ.forEach((f, i) => txt += `${f}Hz ${st.rx12[i] > 0 ? '+' : ''}${st.rx12[i].toFixed(0)}dB `);
+        txt += `\n  Sugerencias: ${st.suggestions.join(" | ")}\n\n`;
+      }
+      const blob = new Blob([txt], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "ajustes_RX12.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    /*****************************************************************
+     *  FFT LIGERA
+     *****************************************************************/
+    class FFT {
+      constructor(size) {
+        this.size = size;
+        this._csize = size << 1;
+        if (!FFT.isPowerOfTwo(size)) throw new Error("Tamaño debe ser potencia de 2");
+        const table = new Array(size * 2);
+        for (let i = 0; i < table.length; i += 2) {
+          const angle = Math.PI * i / size;
+          table[i] = Math.cos(angle);
+          table[i + 1] = -Math.sin(angle);
+        }
+        this.table = table;
+      }
+      static isPowerOfTwo(v) { return v && !(v & (v - 1)); }
+      createComplexArray() { return new Float32Array(this._csize); }
+      realTransform(out, src) {
+        const size = this.size, table = this.table;
+        for (let i = 0; i < size; i++) { out[i * 2] = src[i]; out[i * 2 + 1] = 0; }
+        let reverse = 0;
+        for (let i = 0; i < size; i++) {
+          if (i > reverse) { const t = out[i * 2]; out[i * 2] = out[reverse * 2]; out[reverse * 2] = t; }
+          let mask = size, bit = 1;
+          while (mask & reverse) { reverse &= ~mask; mask >>= 1; bit <<= 1; }
+          reverse |= bit;
+        }
+        for (let len = 2; len <= size; len <<= 1) {
+          const halfLen = len >> 1, step = (this.size / len) * 2;
+          for (let i = 0; i < size; i += len) {
+            for (let j = 0, t = 0; j < halfLen; j++, t += step) {
+              const evenR = out[(i + j) << 1], evenI = out[((i + j) << 1) + 1];
+              const oddR = out[(i + j + halfLen) << 1], oddI = out[((i + j + halfLen) << 1) + 1];
+              const cos = table[t], sin = -table[t + 1];
+              const oddRrot = oddR * cos - oddI * sin;
+              const oddIrot = oddR * sin + oddI * cos;
+              out[(i + j) << 1] = evenR + oddRrot;
+              out[((i + j) << 1) + 1] = evenI + oddIrot;
+              out[(i + j + halfLen) << 1] = evenR - oddRrot;
+              out[((i + j + halfLen) << 1) + 1] = evenI - oddIrot;
+            }
+          }
         }
       }
+      completeSpectrum(out) {
+        const size = this.size;
+        out[1] = out[size];
+        for (let i = size + 1; i < this._csize; i++) out[i] = 0;
+      }
     }
-  }
-  completeSpectrum(out){
-    const size = this.size;
-    out[1] = out[size];
-    for(let i = size + 1; i < this._csize; i++) out[i] = 0;
-  }
-}
-</script>
+
+    /*****************************************************************
+     *  INICIALIZAR
+     *****************************************************************/
+    initDemucs();
+  </script>
 </body>
 </html>
